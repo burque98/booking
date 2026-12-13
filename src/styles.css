@@ -214,3 +214,5 @@ input:focus { outline: 2px solid var(--navy); outline-offset: 1px; border-color:
 .month-tab.hidden-month.active { background: var(--muted); border-color: var(--muted); color: #fff; }
 .calendar.dimmed { opacity: .6; }
 .empty-state { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px 18px; text-align: center; color: var(--muted); }
+.pill-text { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 520px) { .pill-text { display: none; } }

@@ -41,7 +41,7 @@ export default function App() {
   const [booked, setBooked] = useState(new Set());
   const [openDates, setOpenDates] = useState([]);
   const [months, setMonths] = useState([]); // months shown to users
-  const [records, setRecords] = useState({}); // admin only: key -> { name, ... }
+  const [records, setRecords] = useState({}); // key -> { name, ... } (admin also gets times)
   const [adminPw, setAdminPw] = useState(() => sessionStorage.getItem(ADMIN_KEY) || '');
   const [viewMonth, setViewMonth] = useState(null);
   const [selectedDate, setSelectedDate] = useState(null);
@@ -67,6 +67,7 @@ export default function App() {
       } else {
         const data = await api.fetchBooked();
         setBooked(new Set(data.booked));
+        setRecords(Object.fromEntries(Object.entries(data.names || {}).map(([k, name]) => [k, { name }])));
         setOpenDates(data.openDates);
         setMonths(data.months);
       }
@@ -201,19 +202,12 @@ export default function App() {
                 const taken = booked.has(bookingKey(date, s.id));
                 const past = isPast(date, s.id, now);
                 const state = taken ? 'taken' : past ? 'closed' : 'free';
+                const who = records[bookingKey(date, s.id)]?.name;
                 return (
-                  <span key={s.id} className={`pill ${state}`} title={`${s.label}: ${state}`}>
-                    <span className="pill-text">{s.short}</span>
+                  <span key={s.id} className={`pill ${state}`} title={`${s.label}: ${who || state}`}>
+                    <span className="pill-text">{s.short}{who && ` · ${who}`}</span>
                   </span>
                 );
-              })}
-            </span>
-          )}
-          {isAdmin && (
-            <span className="admin-names">
-              {SLOTS.map((s) => {
-                const r = records[bookingKey(date, s.id)];
-                return r ? <span key={s.id}>{r.name}</span> : null;
               })}
             </span>
           )}
@@ -481,7 +475,12 @@ function SlotCard({ date, slot, taken, record, past, dateOpen, isAdmin, adminPw,
         </form>
       )}
 
-      {taken && !isAdmin && <p className="muted">This slot is already taken.</p>}
+      {taken && !isAdmin && (
+        <>
+          <p className="booked-name">{record?.name || 'Booked'}</p>
+          <p className="muted">This slot is already taken.</p>
+        </>
+      )}
 
       {taken && isAdmin && record && !editing && (
         <>

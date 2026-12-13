@@ -6,11 +6,16 @@ import { bookingKey, parseBookingKey, isPast, cleanName, monthOf } from '../shar
 export default async function handler(req, res) {
   if (req.method === 'GET') {
     const [all, openDates, months] = await Promise.all([getAll(), getOpenDates(), getMonths()]);
-    // Users only see months the admin has turned on, and never see names.
+    // Users only see months the admin has turned on: which slots are taken, and by whom.
+    const names = {};
+    for (const [k, v] of Object.entries(all)) {
+      if (months.includes(monthOf(k))) names[k] = v.name;
+    }
     return send(res, 200, {
       months,
       openDates: openDates.filter((d) => months.includes(monthOf(d))),
-      booked: Object.keys(all).filter((k) => months.includes(monthOf(k))),
+      booked: Object.keys(names),
+      names,
     });
   }
 
