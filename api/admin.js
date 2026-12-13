@@ -1,9 +1,10 @@
 // Admin API: list all bookings with names, update a name, delete a booking,
-// and open/close days (PATCH { day, open }).
+// open/close dates (PATCH { date: 'YYYY-MM-DD', open }) and
+// show/hide months (PATCH { month: 'YYYY-MM', show }).
 // Protected by the ADMIN_PASSWORD environment variable.
-import { getAll, get, update, remove, usingMemory, getOpenDays, setOpenDays } from './_lib/store.js';
+import { getAll, get, update, remove, usingMemory, getOpenDates, setOpenDates, getMonths, setMonths } from './_lib/store.js';
 import { send, readBody } from './_lib/http.js';
-import { parseBookingKey, cleanName, isValidDay } from '../shared/slots.js';
+import { parseBookingKey, cleanName, isValidDate, isValidMonth } from '../shared/slots.js';
 
 function checkAuth(req) {
   // Local dev without a database and without ADMIN_PASSWORD: password is "admin".
@@ -18,17 +19,24 @@ export default async function handler(req, res) {
   if (authError) return send(res, 401, { error: authError });
 
   if (req.method === 'GET') {
-    const [bookings, openDays] = await Promise.all([getAll(), getOpenDays()]);
-    return send(res, 200, { bookings, openDays });
+    const [bookings, openDates, months] = await Promise.all([getAll(), getOpenDates(), getMonths()]);
+    return send(res, 200, { bookings, openDates, months });
   }
 
   if (req.method === 'PATCH') {
     const body = await readBody(req);
-    const day = Number(body.day);
-    if (!isValidDay(day)) return send(res, 400, { error: 'Invalid day.' });
-    const current = await getOpenDays();
-    const next = body.open ? [...current, day] : current.filter((d) => d !== day);
-    return send(res, 200, { openDays: await setOpenDays(next) });
+    if (body.month !== undefined) {
+      const month = String(body.month);
+      if (!isValidMonth(month)) return send(res, 400, { error: 'Invalid month.' });
+      const current = await getMonths();
+      const next = body.show ? [...current, month] : current.filter((m) => m !== month);
+      return send(res, 200, { months: await setMonths(next) });
+    }
+    const date = String(body.date || '');
+    if (!isValidDate(date)) return send(res, 400, { error: 'Invalid date.' });
+    const current = await getOpenDates();
+    const next = body.open ? [...current, date] : current.filter((d) => d !== date);
+    return send(res, 200, { openDates: await setOpenDates(next) });
   }
 
   if (req.method === 'PUT') {

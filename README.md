@@ -1,9 +1,10 @@
-# December 2026 Slot Booking
+# Tea Lady Slot Booking
 
-A mobile-friendly Vite + React app for booking time slots in a December 2026 calendar.
+A mobile-friendly Vite + React app for booking time slots in a calendar.
 
-- **Admin opens and closes days** (starts with December 24, 28, 29, 30 open; see `DEFAULT_OPEN_DAYS` in `shared/slots.js`)
-- Each open day has two slots: **10:00 AM – 12:00 PM** and **2:00 PM – 4:00 PM** (Korea time)
+- **Admin chooses which months users see** (starts with December 2026 and January 2027)
+- **Admin opens and closes individual dates** (starts with December 24, 28, 29, 30 open)
+- Each open date has two slots: **10:00 AM – 12:00 PM** and **2:00 PM – 4:00 PM** (Korea time)
 - Users type their name to book a free slot (no double booking: the server checks atomically)
 - The public sees only whether a slot is free or booked, not who booked it
 - **Admin** (password-protected) sees names and can **edit** or **delete** bookings
@@ -32,10 +33,10 @@ Open http://localhost:5173. Without a database, bookings are kept in memory (res
 
 ```
 api/bookings.js     GET taken slots, POST a new booking   (public)
-api/admin.js        GET all, PUT name, PATCH open/close day, DELETE  (needs x-admin-password)
+api/admin.js        GET all, PUT name, PATCH open/close date or show/hide month, DELETE  (needs x-admin-password)
 api/_lib/           Redis storage + helpers (not deployed as routes)
 shared/slots.js     Slot times and date rules, used by both API and UI
 src/                React app
 ```
 
-To change slot times, edit `SLOTS` in `shared/slots.js`.
+To change slot times, edit `SLOTS` in `shared/slots.js`. The starting months and dates are `DEFAULT_MONTHS` and `DEFAULT_OPEN_DATES` there; after the admin changes anything, the database is used instead.

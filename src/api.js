@@ -10,8 +10,8 @@ async function request(url, options = {}) {
 
 export const fetchBooked = () => request('/api/bookings');
 
-export const bookSlot = (day, slotId, name) =>
-  request('/api/bookings', { method: 'POST', body: JSON.stringify({ day, slotId, name }) });
+export const bookSlot = (date, slotId, name) =>
+  request('/api/bookings', { method: 'POST', body: JSON.stringify({ date, slotId, name }) });
 
 const adminHeaders = (pw) => ({ 'x-admin-password': pw });
 
@@ -30,9 +30,16 @@ export const adminDelete = (pw, key) =>
     headers: adminHeaders(pw),
   });
 
-export const adminSetDay = (pw, day, open) =>
+export const adminSetDate = (pw, date, open) =>
   request('/api/admin', {
     method: 'PATCH',
     headers: adminHeaders(pw),
-    body: JSON.stringify({ day, open }),
+    body: JSON.stringify({ date, open }),
+  });
+
+export const adminSetMonth = (pw, month, show) =>
+  request('/api/admin', {
+    method: 'PATCH',
+    headers: adminHeaders(pw),
+    body: JSON.stringify({ month, show }),
   });

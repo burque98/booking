@@ -1,29 +1,33 @@
-// Public API: see open days and which slots are taken, and book a free slot.
-import { getAll, create, getOpenDays } from './_lib/store.js';
+// Public API: see open dates and which slots are taken, and book a free slot.
+import { getAll, create, getOpenDates, getMonths } from './_lib/store.js';
 import { send, readBody } from './_lib/http.js';
-import { bookingKey, parseBookingKey, isPast, cleanName } from '../shared/slots.js';
+import { bookingKey, parseBookingKey, isPast, cleanName, monthOf } from '../shared/slots.js';
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {
-    const [all, openDays] = await Promise.all([getAll(), getOpenDays()]);
-    // Names are private: the public only sees which slots are taken.
-    return send(res, 200, { booked: Object.keys(all), openDays });
+    const [all, openDates, months] = await Promise.all([getAll(), getOpenDates(), getMonths()]);
+    // Users only see months the admin has turned on, and never see names.
+    return send(res, 200, {
+      months,
+      openDates: openDates.filter((d) => months.includes(monthOf(d))),
+      booked: Object.keys(all).filter((k) => months.includes(monthOf(k))),
+    });
   }
 
   if (req.method === 'POST') {
     const body = await readBody(req);
     const name = cleanName(body.name);
-    const parsed = parseBookingKey(bookingKey(Number(body.day), body.slotId));
-    if (!parsed) return send(res, 400, { error: 'Invalid day or slot.' });
-    const openDays = await getOpenDays();
-    if (!openDays.includes(parsed.day)) {
-      return send(res, 400, { error: 'This day is not open for booking.' });
+    const parsed = parseBookingKey(bookingKey(body.date, body.slotId));
+    if (!parsed) return send(res, 400, { error: 'Invalid date or slot.' });
+    const [openDates, months] = await Promise.all([getOpenDates(), getMonths()]);
+    if (!openDates.includes(parsed.date) || !months.includes(monthOf(parsed.date))) {
+      return send(res, 400, { error: 'This date is not open for booking.' });
     }
     if (name.length < 2) return send(res, 400, { error: 'Please enter your name.' });
-    if (isPast(parsed.day, parsed.slotId)) {
+    if (isPast(parsed.date, parsed.slotId)) {
       return send(res, 400, { error: 'This slot has already started.' });
     }
-    const key = bookingKey(parsed.day, parsed.slotId);
+    const key = bookingKey(parsed.date, parsed.slotId);
     const ok = await create(key, { name, createdAt: new Date().toISOString() });
     if (!ok) return send(res, 409, { error: 'Sorry, someone just booked this slot.' });
     return send(res, 201, { ok: true, key });

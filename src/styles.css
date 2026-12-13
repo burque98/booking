@@ -198,3 +198,19 @@ input:focus { outline: 2px solid var(--navy); outline-offset: 1px; border-color:
 .switch:checked { background: var(--free); }
 .switch:checked::after { transform: translateX(22px); }
 .switch:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+
+/* Month navigation */
+.month-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.icon-btn.nav { flex: 0 0 auto; font-size: 22px; line-height: 1; border: 1px solid var(--line); width: 40px; height: 40px; }
+.icon-btn.nav:disabled { opacity: .35; cursor: default; }
+.month-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1; padding: 2px; scroll-behavior: smooth; }
+.month-tabs::-webkit-scrollbar { display: none; }
+.month-tab {
+  flex: 0 0 auto; border: 1px solid var(--line); background: #fff; color: var(--ink);
+  border-radius: 999px; padding: 8px 14px; font-weight: 600; font-size: 14px; cursor: pointer; min-height: 38px;
+}
+.month-tab.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+.month-tab.hidden-month { color: var(--muted); border-style: dashed; }
+.month-tab.hidden-month.active { background: var(--muted); border-color: var(--muted); color: #fff; }
+.calendar.dimmed { opacity: .6; }
+.empty-state { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px 18px; text-align: center; color: var(--muted); }
