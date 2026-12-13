@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { SLOTS, DAYS_IN_MONTH, YEAR, MONTH_INDEX, AVAILABLE_DAYS, bookingKey, isPast, isAvailableDay } from '../shared/slots.js';
+import { SLOTS, DAYS_IN_MONTH, YEAR, MONTH_INDEX, bookingKey, isPast } from '../shared/slots.js';
 import * as api from './api.js';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -12,6 +12,7 @@ function weekdayName(day) {
 
 export default function App() {
   const [booked, setBooked] = useState(new Set());
+  const [openDays, setOpenDays] = useState([]);
   const [records, setRecords] = useState({}); // admin only: key -> { name, ... }
   const [adminPw, setAdminPw] = useState(() => sessionStorage.getItem(ADMIN_KEY) || '');
   const [selectedDay, setSelectedDay] = useState(null);
@@ -29,12 +30,14 @@ export default function App() {
   const refresh = useCallback(async () => {
     try {
       if (adminPw) {
-        const { bookings } = await api.adminList(adminPw);
+        const { bookings, openDays } = await api.adminList(adminPw);
         setRecords(bookings);
+        setOpenDays(openDays);
         setBooked(new Set(Object.keys(bookings)));
       } else {
-        const { booked } = await api.fetchBooked();
+        const { booked, openDays } = await api.fetchBooked();
         setBooked(new Set(booked));
+        setOpenDays(openDays);
       }
     } catch (err) {
       if (adminPw && /password|ADMIN/.test(err.message)) logout();
@@ -67,15 +70,29 @@ export default function App() {
 
   const stats = useMemo(() => {
     let open = 0;
-    for (const d of AVAILABLE_DAYS)
+    for (const d of openDays)
       for (const s of SLOTS) if (!booked.has(bookingKey(d, s.id)) && !isPast(d, s.id, now)) open++;
     return { open, booked: booked.size };
-  }, [booked, now]);
+  }, [booked, openDays, now]);
+
+  async function toggleDay(day, open) {
+    // Update the screen right away, then save.
+    setOpenDays((prev) => (open ? [...prev, day].sort((a, b) => a - b) : prev.filter((d) => d !== day)));
+    try {
+      const res = await api.adminSetDay(adminPw, day, open);
+      setOpenDays(res.openDays);
+      notify(`December ${day} ${open ? 'opened' : 'closed'}`);
+    } catch (err) {
+      notify(err.message, 'error');
+      refresh();
+    }
+  }
 
   const cells = [];
   for (let i = 0; i < FIRST_WEEKDAY; i++) cells.push(<div key={`e${i}`} className="cell empty" />);
   for (let day = 1; day <= DAYS_IN_MONTH; day++) {
-    if (!isAvailableDay(day)) {
+    const dayOpen = openDays.includes(day);
+    if (!dayOpen && !isAdmin) {
       cells.push(
         <div key={day} className="cell day off" aria-label={`December ${day}, not available`}>
           <span className="num">{day}</span>
@@ -87,11 +104,14 @@ export default function App() {
     cells.push(
       <button
         key={day}
-        className={`cell day ${allPast ? 'past' : ''} ${selectedDay === day ? 'selected' : ''}`}
+        className={`cell day ${allPast ? 'past' : ''} ${!dayOpen ? 'admin-closed' : ''} ${selectedDay === day ? 'selected' : ''}`}
         onClick={() => setSelectedDay(day)}
         aria-label={`December ${day}`}
       >
         <span className="num">{day}</span>
+        {!dayOpen ? (
+          <span className="closed-tag">Closed</span>
+        ) : (
         <span className="pills">
           {SLOTS.map((s) => {
             const taken = booked.has(bookingKey(day, s.id));
@@ -104,6 +124,7 @@ export default function App() {
             );
           })}
         </span>
+        )}
         {isAdmin && (
           <span className="admin-names">
             {SLOTS.map((s) => {
@@ -130,7 +151,7 @@ export default function App() {
         )}
       </header>
 
-      {isAdmin && <div className="admin-banner">Admin mode — tap a day to edit or delete bookings.</div>}
+      {isAdmin && <div className="admin-banner">Admin mode: tap any day to open/close it, or to edit and delete bookings.</div>}
 
       <div className="summary">
         <span><b>{stats.open}</b> slots open</span>
@@ -148,7 +169,8 @@ export default function App() {
       </main>
 
       <p className="foot">
-        Open days: December {AVAILABLE_DAYS.join(', ')}. Slots: 10:00 AM – 12:00 PM and 2:00 PM – 4:00 PM (Korea time). Tap an open day to book.
+        {openDays.length ? `Open days: December ${openDays.join(', ')}. ` : loading ? '' : 'No days are open right now. '}
+        Slots: 10:00 AM – 12:00 PM and 2:00 PM – 4:00 PM (Korea time). Tap an open day to book.
       </p>
 
       {selectedDay && (
@@ -156,6 +178,8 @@ export default function App() {
           day={selectedDay}
           booked={booked}
           records={records}
+          dayOpen={openDays.includes(selectedDay)}
+          onToggleDay={toggleDay}
           isAdmin={isAdmin}
           adminPw={adminPw}
           now={now}
@@ -199,9 +223,23 @@ function Sheet({ title, subtitle, onClose, children }) {
   );
 }
 
-function DaySheet({ day, booked, records, isAdmin, adminPw, now, onClose, onChanged, notify }) {
+function DaySheet({ day, booked, records, dayOpen, onToggleDay, isAdmin, adminPw, now, onClose, onChanged, notify }) {
   return (
     <Sheet title={`December ${day}`} subtitle={weekdayName(day)} onClose={onClose}>
+      {isAdmin && (
+        <label className="day-toggle">
+          <span>
+            <b>Open for booking</b>
+            <span className="muted small-line">{dayOpen ? 'Users can book this day.' : 'Users cannot see or book this day.'}</span>
+          </span>
+          <input
+            type="checkbox"
+            className="switch"
+            checked={dayOpen}
+            onChange={(e) => onToggleDay(day, e.target.checked)}
+          />
+        </label>
+      )}
       <div className="slots">
         {SLOTS.map((slot) => (
           <SlotCard
@@ -210,6 +248,7 @@ function DaySheet({ day, booked, records, isAdmin, adminPw, now, onClose, onChan
             slot={slot}
             taken={booked.has(bookingKey(day, slot.id))}
             record={records[bookingKey(day, slot.id)]}
+            dayOpen={dayOpen}
             past={isPast(day, slot.id, now)}
             isAdmin={isAdmin}
             adminPw={adminPw}
@@ -222,7 +261,7 @@ function DaySheet({ day, booked, records, isAdmin, adminPw, now, onClose, onChan
   );
 }
 
-function SlotCard({ day, slot, taken, record, past, isAdmin, adminPw, onChanged, notify }) {
+function SlotCard({ day, slot, taken, record, past, dayOpen, isAdmin, adminPw, onChanged, notify }) {
   const key = bookingKey(day, slot.id);
   const [name, setName] = useState('');
   const [editing, setEditing] = useState(false);
@@ -261,16 +300,17 @@ function SlotCard({ day, slot, taken, record, past, isAdmin, adminPw, onChanged,
     setConfirmDelete(false);
   }
 
-  const status = taken ? 'Booked' : past ? 'Closed' : 'Available';
+  const status = taken ? 'Booked' : past ? 'Passed' : !dayOpen ? 'Day closed' : 'Available';
+  const canBook = !taken && !past && dayOpen;
 
   return (
-    <section className={`slot-card ${taken ? 'taken' : past ? 'closed' : 'free'}`}>
+    <section className={`slot-card ${taken ? 'taken' : canBook ? 'free' : 'closed'}`}>
       <div className="slot-top">
         <h3>{slot.label}</h3>
-        <span className={`badge ${taken ? 'taken' : past ? 'closed' : 'free'}`}>{status}</span>
+        <span className={`badge ${taken ? 'taken' : canBook ? 'free' : 'closed'}`}>{status}</span>
       </div>
 
-      {!taken && !past && (
+      {canBook && (
         <form className="row" onSubmit={book}>
           <input
             value={name}
@@ -321,6 +361,7 @@ function SlotCard({ day, slot, taken, record, past, isAdmin, adminPw, onChanged,
       )}
 
       {!taken && past && <p className="muted">This slot has passed.</p>}
+      {!taken && !past && !dayOpen && <p className="muted">Open the day to allow booking.</p>}
     </section>
   );
 }

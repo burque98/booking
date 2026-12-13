@@ -1,13 +1,13 @@
-// Public API: see which slots are taken, and book a free slot.
-import { getAll, create } from './_lib/store.js';
+// Public API: see open days and which slots are taken, and book a free slot.
+import { getAll, create, getOpenDays } from './_lib/store.js';
 import { send, readBody } from './_lib/http.js';
-import { bookingKey, parseBookingKey, isPast, cleanName, isAvailableDay } from '../shared/slots.js';
+import { bookingKey, parseBookingKey, isPast, cleanName } from '../shared/slots.js';
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {
-    const all = await getAll();
+    const [all, openDays] = await Promise.all([getAll(), getOpenDays()]);
     // Names are private: the public only sees which slots are taken.
-    return send(res, 200, { booked: Object.keys(all) });
+    return send(res, 200, { booked: Object.keys(all), openDays });
   }
 
   if (req.method === 'POST') {
@@ -15,7 +15,8 @@ export default async function handler(req, res) {
     const name = cleanName(body.name);
     const parsed = parseBookingKey(bookingKey(Number(body.day), body.slotId));
     if (!parsed) return send(res, 400, { error: 'Invalid day or slot.' });
-    if (!isAvailableDay(parsed.day)) {
+    const openDays = await getOpenDays();
+    if (!openDays.includes(parsed.day)) {
       return send(res, 400, { error: 'This day is not open for booking.' });
     }
     if (name.length < 2) return send(res, 400, { error: 'Please enter your name.' });

@@ -29,3 +29,10 @@ export const adminDelete = (pw, key) =>
     method: 'DELETE',
     headers: adminHeaders(pw),
   });
+
+export const adminSetDay = (pw, day, open) =>
+  request('/api/admin', {
+    method: 'PATCH',
+    headers: adminHeaders(pw),
+    body: JSON.stringify({ day, open }),
+  });

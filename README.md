@@ -2,7 +2,7 @@
 
 A mobile-friendly Vite + React app for booking time slots in a December 2026 calendar.
 
-- Open days: **December 24, 28, 29, 30** (edit `AVAILABLE_DAYS` in `shared/slots.js`)
+- **Admin opens and closes days** (starts with December 24, 28, 29, 30 open; see `DEFAULT_OPEN_DAYS` in `shared/slots.js`)
 - Each open day has two slots: **10:00 AM – 12:00 PM** and **2:00 PM – 4:00 PM** (Korea time)
 - Users type their name to book a free slot (no double booking: the server checks atomically)
 - The public sees only whether a slot is free or booked, not who booked it
@@ -32,7 +32,7 @@ Open http://localhost:5173. Without a database, bookings are kept in memory (res
 
 ```
 api/bookings.js     GET taken slots, POST a new booking   (public)
-api/admin.js        GET all, PUT update name, DELETE       (needs x-admin-password)
+api/admin.js        GET all, PUT name, PATCH open/close day, DELETE  (needs x-admin-password)
 api/_lib/           Redis storage + helpers (not deployed as routes)
 shared/slots.js     Slot times and date rules, used by both API and UI
 src/                React app

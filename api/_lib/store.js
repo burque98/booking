@@ -1,4 +1,5 @@
 import { Redis } from '@upstash/redis';
+import { DEFAULT_OPEN_DAYS } from '../../shared/slots.js';
 
 // Vercel's Upstash Redis integration sets KV_REST_API_* (or UPSTASH_REDIS_REST_*).
 const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -44,6 +45,21 @@ export async function get(key) {
   if (!redis) return mem.get(key) || null;
   const v = await redis.hget(KEY, key);
   return v ? parse(v) : null;
+}
+
+const DAYS_KEY = 'openDays:2026-12';
+
+export async function getOpenDays() {
+  const v = redis ? await redis.get(DAYS_KEY) : globalThis.__openDaysMem;
+  if (v == null) return [...DEFAULT_OPEN_DAYS];
+  return parse(v);
+}
+
+export async function setOpenDays(days) {
+  const sorted = [...new Set(days)].sort((a, b) => a - b);
+  if (redis) await redis.set(DAYS_KEY, JSON.stringify(sorted));
+  else globalThis.__openDaysMem = sorted;
+  return sorted;
 }
 
 export async function remove(key) {

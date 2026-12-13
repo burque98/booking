@@ -4,11 +4,12 @@ export const YEAR = 2026;
 export const MONTH_INDEX = 11; // December (0-based)
 export const DAYS_IN_MONTH = 31;
 
-// Only these December days can be booked. Edit this list to open/close days.
-export const AVAILABLE_DAYS = [24, 28, 29, 30];
+// Days that are open before the admin changes anything.
+// After that, the admin's choices are saved in the database.
+export const DEFAULT_OPEN_DAYS = [24, 28, 29, 30];
 
-export function isAvailableDay(day) {
-  return AVAILABLE_DAYS.includes(Number(day));
+export function isValidDay(day) {
+  return Number.isInteger(day) && day >= 1 && day <= DAYS_IN_MONTH;
 }
 
 export const SLOTS = [
