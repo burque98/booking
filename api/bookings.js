@@ -1,7 +1,7 @@
 // Public API: see which slots are taken, and book a free slot.
 import { getAll, create } from './_lib/store.js';
 import { send, readBody } from './_lib/http.js';
-import { bookingKey, parseBookingKey, isPast, cleanName } from '../shared/slots.js';
+import { bookingKey, parseBookingKey, isPast, cleanName, isAvailableDay } from '../shared/slots.js';
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {
@@ -15,6 +15,9 @@ export default async function handler(req, res) {
     const name = cleanName(body.name);
     const parsed = parseBookingKey(bookingKey(Number(body.day), body.slotId));
     if (!parsed) return send(res, 400, { error: 'Invalid day or slot.' });
+    if (!isAvailableDay(parsed.day)) {
+      return send(res, 400, { error: 'This day is not open for booking.' });
+    }
     if (name.length < 2) return send(res, 400, { error: 'Please enter your name.' });
     if (isPast(parsed.day, parsed.slotId)) {
       return send(res, 400, { error: 'This slot has already started.' });

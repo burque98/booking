@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { SLOTS, DAYS_IN_MONTH, YEAR, MONTH_INDEX, bookingKey, isPast } from '../shared/slots.js';
+import { SLOTS, DAYS_IN_MONTH, YEAR, MONTH_INDEX, AVAILABLE_DAYS, bookingKey, isPast, isAvailableDay } from '../shared/slots.js';
 import * as api from './api.js';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -67,7 +67,7 @@ export default function App() {
 
   const stats = useMemo(() => {
     let open = 0;
-    for (let d = 1; d <= DAYS_IN_MONTH; d++)
+    for (const d of AVAILABLE_DAYS)
       for (const s of SLOTS) if (!booked.has(bookingKey(d, s.id)) && !isPast(d, s.id, now)) open++;
     return { open, booked: booked.size };
   }, [booked, now]);
@@ -75,6 +75,14 @@ export default function App() {
   const cells = [];
   for (let i = 0; i < FIRST_WEEKDAY; i++) cells.push(<div key={`e${i}`} className="cell empty" />);
   for (let day = 1; day <= DAYS_IN_MONTH; day++) {
+    if (!isAvailableDay(day)) {
+      cells.push(
+        <div key={day} className="cell day off" aria-label={`December ${day}, not available`}>
+          <span className="num">{day}</span>
+        </div>
+      );
+      continue;
+    }
     const allPast = SLOTS.every((s) => isPast(day, s.id, now));
     cells.push(
       <button
@@ -139,7 +147,9 @@ export default function App() {
         {cells}
       </main>
 
-      <p className="foot">Daily slots: 10:00 AM – 12:00 PM and 2:00 PM – 4:00 PM (Korea time). Tap a day to book.</p>
+      <p className="foot">
+        Open days: December {AVAILABLE_DAYS.join(', ')}. Slots: 10:00 AM – 12:00 PM and 2:00 PM – 4:00 PM (Korea time). Tap an open day to book.
+      </p>
 
       {selectedDay && (
         <DaySheet

@@ -4,6 +4,13 @@ export const YEAR = 2026;
 export const MONTH_INDEX = 11; // December (0-based)
 export const DAYS_IN_MONTH = 31;
 
+// Only these December days can be booked. Edit this list to open/close days.
+export const AVAILABLE_DAYS = [24, 28, 29, 30];
+
+export function isAvailableDay(day) {
+  return AVAILABLE_DAYS.includes(Number(day));
+}
+
 export const SLOTS = [
   { id: 'am', label: '10:00 AM – 12:00 PM', short: '10–12', startHour: 10 },
   { id: 'pm', label: '2:00 PM – 4:00 PM', short: '2–4', startHour: 14 },

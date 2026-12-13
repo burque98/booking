@@ -67,6 +67,9 @@ h1 { margin: 2px 0 0; font-size: clamp(26px, 6vw, 40px); color: var(--navy); let
 .cell.day.past { background: #faf8f4; }
 .cell.day.past .num { color: var(--closed); }
 .num { font-weight: 700; font-size: 15px; }
+.cell.day.off { background: transparent; border-color: transparent; cursor: default; }
+.cell.day.off .num { color: #c9c2b6; font-weight: 500; }
+.cell.day.off:hover { border-color: transparent; }
 
 .pills { display: flex; flex-direction: column; gap: 3px; }
 .pill { border-radius: 6px; font-size: 11px; font-weight: 600; padding: 2px 5px; line-height: 1.3; }

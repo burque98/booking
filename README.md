@@ -2,7 +2,8 @@
 
 A mobile-friendly Vite + React app for booking time slots in a December 2026 calendar.
 
-- Every day has two slots: **10:00 AM – 12:00 PM** and **2:00 PM – 4:00 PM** (Korea time)
+- Open days: **December 24, 28, 29, 30** (edit `AVAILABLE_DAYS` in `shared/slots.js`)
+- Each open day has two slots: **10:00 AM – 12:00 PM** and **2:00 PM – 4:00 PM** (Korea time)
 - Users type their name to book a free slot (no double booking: the server checks atomically)
 - The public sees only whether a slot is free or booked, not who booked it
 - **Admin** (password-protected) sees names and can **edit** or **delete** bookings
