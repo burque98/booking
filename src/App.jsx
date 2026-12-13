@@ -20,6 +20,12 @@ function monthShort(ym) {
   return `${name} '${String(y).slice(2)}`;
 }
 
+function fmtTime(iso) {
+  return new Date(iso).toLocaleString('en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+  });
+}
+
 function dateTitle(date) {
   const { year, month, day } = splitDate(date);
   return new Date(year, month - 1, day).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
@@ -27,7 +33,8 @@ function dateTitle(date) {
 
 function weekdayName(date) {
   const { year, month, day } = splitDate(date);
-  return new Date(year, month - 1, day).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric' });
+  const weekday = new Date(year, month - 1, day).toLocaleDateString('en-US', { weekday: 'long' });
+  return `${weekday}, ${year}`;
 }
 
 export default function App() {
@@ -307,7 +314,7 @@ export default function App() {
             {openInMonth.length
               ? `Open dates: ${openInMonth.map((d) => splitDate(d).day).join(', ')}. `
               : loading ? '' : 'No dates open this month. '}
-            Slots: 10:00 AM – 12:00 PM and 2:00 PM – 4:00 PM (Korea time).
+            Slots: {SLOTS.map((s) => s.label).join(' and ')} (Korea time).
           </p>
         </>
       )}
@@ -480,8 +487,8 @@ function SlotCard({ date, slot, taken, record, past, dateOpen, isAdmin, adminPw,
         <>
           <p className="booked-name">{record.name}</p>
           <p className="muted small">
-            Booked {new Date(record.createdAt).toLocaleString()}
-            {record.updatedAt && ` · edited ${new Date(record.updatedAt).toLocaleString()}`}
+            Booked {fmtTime(record.createdAt)}
+            {record.updatedAt && ` · edited ${fmtTime(record.updatedAt)}`}
           </p>
           {confirmDelete ? (
             <div className="row">

@@ -9,8 +9,8 @@ export const DEFAULT_MONTHS = ['2026-12', '2027-01'];
 export const DEFAULT_OPEN_DATES = ['2026-12-24', '2026-12-28', '2026-12-29', '2026-12-30'];
 
 export const SLOTS = [
-  { id: 'am', label: '10:00 AM – 12:00 PM', short: '10–12', startHour: 10 },
-  { id: 'pm', label: '2:00 PM – 4:00 PM', short: '2–4', startHour: 14 },
+  { id: 'am', label: '10:00 – 12:00', short: '10–12', startHour: 10 },
+  { id: 'pm', label: '14:00 – 16:00', short: '14–16', startHour: 14 },
 ];
 
 // Slot times are in Korea time (UTC+9).
